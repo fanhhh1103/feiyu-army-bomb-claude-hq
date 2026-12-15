@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>大肥鱼突袭 Anthropic 总部 · Account on hold</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:linear-gradient(#1684f1,#c1e7ff);color:#fff;font-family:"PingFang SC",system-ui,sans-serif;font-weight:700;user-select:none}
+canvas{display:block;cursor:crosshair;touch-action:none}#loading{position:absolute;inset:46% 0 auto;text-align:center;font-size:20px;text-shadow:0 2px 4px #1479af}
+[hidden]{display:none!important}main{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:2.5vw;letter-spacing:.035em}
+nav,#help{display:flex;align-items:center;gap:5px;white-space:nowrap}nav{background:#111b26dc;box-shadow:0 5px 18px #17253435;border:1px solid #ffffff42;padding:5px;border-radius:9px}
+button{display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;padding:9px 11px;background:transparent;color:inherit;font:inherit;font-size:14px;border:0;border-radius:5px}
+button:hover,button:focus-visible{background:#33475d}button[aria-pressed=true]{background:#ffbe51;color:#121d29}
+svg{height:24px;width:26px}kbd{font-size:11px;border:1px solid #ffffff73;border-radius:4px;padding:2px 5px;background:#d8e2f024}
+button[aria-pressed=true] kbd{border-color:#13223550}
+#help{margin-bottom:10px;font-size:13px;padding:7px 13px;width:fit-content;background:#111b26d9;color:white;border-radius:5px;pointer-events:none}
+@media(max-width:700px){nav{gap:3px}button{font-size:11px;flex-direction:column;gap:1px;padding:6px 5px}kbd{display:none}#help{font-size:11px}}
+#damage{position:fixed;top:3.7vh;right:2.5vw;display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:8px;background:#0b1729eb;border-right:4px solid #ffba3f;box-shadow:0 4px 16px #1a355d48;pointer-events:none;transform-origin:top right;font-size:clamp(13px,1.2vw,23px);font-variant-numeric:tabular-nums}
+#chain{color:#ffd278;font-size:.88em}
+@media(max-width:720px){#damage{padding:6px 8px;gap:6px;font-size:11px;top:11vh}}
+</style>
+<div id="loading">正在搭建晴空街区…</div>
+<main hidden>
+<div id="damage" aria-live="polite"><span id="percent">塌毁 0%</span><span id="chain" hidden></span></div>
+<div id="help">点击总部发射 · 拖动转向 · 滚轮缩放</div>
+<nav>
+<button id="bowl" aria-pressed="true"><svg viewBox="0 0 36 32"><path fill="#fff" stroke="#0d60ac" stroke-width="2" d="M4 12Q4 24 14 26L13 29H23L22 26Q32 24 32 12Z"/><ellipse cx="18" cy="11" rx="14" ry="5" fill="#d4f7ff" stroke="#1164b0" stroke-width="2"/><path d="M6 18q12 6 24 0M11 22l2 1m10 0 2-1" fill="none" stroke="#0d60ac" stroke-width="2"/></svg>青花饭碗<kbd>1</kbd></button>
+<button id="banana" aria-pressed="false"><svg viewBox="0 0 36 32"><path d="M3 23Q22 26 25 7L24 4 28 3 29 8Q37 31 5 28Z" fill="#ffcf1b" stroke="#ae601a" stroke-width="2"/><path d="M8 25Q23 26 27 12" fill="none" stroke="#fff793" stroke-width="2"/></svg>反重力香蕉<kbd>2</kbd></button>
+<button id="slow" aria-pressed="false">慢动作<kbd>S</kbd></button>
+<button id="reset">重置<kbd>R</kbd></button>
+<button id="audio" aria-pressed="true">音效开</button>
+<button id="hide">界面<kbd>H</kbd></button>
+</nav></main>
+<script type="module" src="game.js"></script>
+</html>
