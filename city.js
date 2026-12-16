@@ -49,6 +49,7 @@ const sidewalkTex=texture(1024,1024,(c,w,h)=>{
  }
  mottle(c,w,h,17)
 });
+await Trial.paint();
 const streetNoise=texture(1536,1536,(c,w,h)=>{
  c.fillStyle='#858785';c.fillRect(0,0,w,h);
  for(let i=0;i<24000;i++){
@@ -69,6 +70,7 @@ const streetNoise=texture(1536,1536,(c,w,h)=>{
  for(let i=0;i<9;i++)crack(rand(0,w),rand(0,h),rand(0,TAU),rand(14,67),rand(1.25,3.47));
  mottle(c,w,h,51)
 });
+await Trial.paint();
 const damp=texture(512,512,(c,w,h)=>{
  const image=c.createImageData(w,h),p=image.data;
  const sum=new Float32Array(w*h);
@@ -169,6 +171,7 @@ for(const [x,z] of [[21,19],[26.3,23],[6,15.2],[32,16],[18.4,1.4]]){
  for(let j=0;j<7;j++)B(0x202c36,x-.27+.09*j,.047,z,.039,.017,.5)
 }
 // Recessed window bays and a tiled facade atlas keep the distant blocks inexpensive.
+await Trial.paint();
 function facade(style){
  const surface=texture(1024,1024,(c,w,h)=>{
   const wall=['#c57557','#dec9a1','#a3b7cc','#b9c0c6','#f0dfd5','#66a7ca'][style];
@@ -200,7 +203,8 @@ function facade(style){
  });
  return surface
 }
-const atlases=Array.from({length:6},(_,i)=>facade(i));
+const atlases=[];
+for(let i=0;i<6;i++){atlases.push(facade(i));await Trial.paint()}
 function building(x,z,w,d,floors,style){
  const h=floors*3.48,geo=cube.clone(),uv=geo.getAttribute('uv');
  for(let i=0;i<uv.count;i++){
@@ -242,6 +246,7 @@ for(let i=0;i<6;i++){
  const g=mergeGeometries(facades[i]);
  mesh(scene,g,new T.MeshLambertMaterial({map:atlases[i]}),0,0,0)
 }
+await Trial.paint();
 const bark=texture(384,768,(c,w,h)=>{
  c.fillStyle='#987b5d';c.fillRect(0,0,w,h);
  for(let i=0;i<2000;i++){
@@ -394,6 +399,7 @@ batch(pole,new T.MeshLambertMaterial(),rods);
 batch(cube,new T.MeshBasicMaterial(),lights,false);
 
 // Loft the paint around the wheel wells, then inset the glazing and brightwork.
+await Trial.paint();
 function carGeometry(color,taxi){
  const parts=[],trim=(geo,c,x,y,z,w,h,d)=>parts.push([geo,c,x,y,z,w,h,d]);
  const plate=(c,...p)=>trim(cube,c,...p),oval=(c,...p)=>trim(smoothBall,c,...p);
@@ -529,12 +535,14 @@ car(-6.8,12.7,.02,0xffb513);
 car(1.25,12.69,-.037,0xf9fbff);
 car(-14.8,12.68,0,0x218ed3);
 car(16.04,1.14,PI/2,0xfaf7ef);
+await Trial.paint();
 car(16.1,-6.1,PI/2,0x286cbc);
 car(16.16,-18,PI/2,0xffb513);
 car(9.75,23.83,.13,0xffb513);
 car(26.48,6.21,-PI/2,0xffb513);
 car(26.48,-2.4,-PI/2,0xe74432);
 car(26.48,-15,-PI/2,0xf9fbff);
+await Trial.paint();
 car(6.73,19.97,0,0xe44531,4.6);
 car(-22,19.97,0,0xf3f8ff,5.8);
 car(29,16.17,PI,0xffb513,-6.32);

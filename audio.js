@@ -14,9 +14,12 @@ if(!capture){
   score=ctx.createGain();score.connect(gain)
  }
  await Promise.all(files.map(async id=>{
-  const r=await fetch('assets/v05/'+id+'.ogg');
-  if(!r.ok)throw Error(id+' '+r.status);
-  clips.set(id,await ctx.decodeAudioData(await r.arrayBuffer()))
+  const r=await fetch('assets/v05/'+id+'.ogg',{signal:Trial.signal});
+  if(!r.ok)throw Error('声音下载失败：'+id+'（HTTP '+r.status+'）');
+  const data=await r.arrayBuffer();
+  try{clips.set(id,await ctx.decodeAudioData(data))}
+  catch(error){throw Error('浏览器无法解码声音 '+id+'，请使用新版浏览器。'+error.message)}
+  Trial.touch()
  }));
  for(const name of ['pointerdown','keydown'])window.addEventListener(name,()=>{
   if(enabled&&ctx.state==='suspended'&&!unlockAt){unlockAt=performance.now();ctx.resume().finally(()=>unlockAt=0)}

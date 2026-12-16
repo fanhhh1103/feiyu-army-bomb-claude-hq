@@ -1,9 +1,13 @@
 import {T,V,PI,TAU,scene,renderer,white,cube,pole,ball,group,mesh,box,round,texture,decal,composite,mottle,text,batch,rand,pick,glow} from './core.js';
-import {paintCars} from './city.js';
+import {paintCars} from './city.js?boot=1';
 
 const panorama=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});
 const probe=new T.CubeCamera(.3,230,panorama);
-probe.position.set(5,10,5);probe.update(renderer,scene);paintCars(panorama.texture);
+probe.position.set(5,10,5);
+await renderer.compileAsync(scene,probe.children[0]);
+await Trial.paint();
+probe.update(renderer,scene);paintCars(panorama.texture);
+await Trial.paint();
 const sand=0xe8cfad,deep=0x182936,gold=0xf7c374,accent=0x106663;
 const stoneTex=texture(512,512,(c,w,h)=>{
  c.fillStyle='#fff9ef';c.fillRect(0,0,w,h);
@@ -162,6 +166,7 @@ function exterior(f,k,side,y,h){
  }
 }
 for(let f=0;f<floors;f++){
+ await Trial.paint();
  const y=level(f),h=level(f+1)-y;
  for(let i=0;i<=6;i++)for(let j=0;j<=4;j++){
   const x=(i-3)*span,z=(j-2)*span,outer=i===0||j===0||i===6||j===4;

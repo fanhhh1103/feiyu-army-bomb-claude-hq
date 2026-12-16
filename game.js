@@ -1,16 +1,42 @@
 import {contact,impactFrame} from './impact.js';
-import {play,silence,soundState,soundtrack} from './audio.js';
 import {riceCart} from './cart.js';
 import {resetSeed,T,R,GLTFLoader,$,V,PI,TAU,capture,film,clamp,smooth,mix,rand,pick,scene,cam,renderer,white,ice,blue,cyan,orange,lemon,cube,ball,pole,dummy,paint,group,mesh,box,round,texture,decal,shade,composite,mottle,text,glow,batch} from './core.js';
-import {reflection,updateCars,cars,streetImpact} from './city.js';
-import {parts,batches,targets,level,animateHQ,rackMat} from './tower.js';
 const identity=new T.Quaternion();
 function place(p,pos,q){
  if(p.obj){p.obj.position.copy(pos);p.obj.quaternion.copy(q)}
  else{dummy.position.copy(pos);dummy.quaternion.copy(q);dummy.scale.copy(p.dims);dummy.updateMatrix();p.batch.setMatrixAt(p.index,dummy.matrix);p.batch.instanceMatrix.needsUpdate=true}
 }
-const loader=new GLTFLoader();
-const [fish,cat,orangeGirl,board]=await Promise.all(['dafeiyu_chibi_rigged','hakimi_chibi_rigged','daju_chibi_rigged','banana'].map(file=>loader.loadAsync('assets/'+file+'.glb')).concat(R.init()));
+Trial.step(10,'1/4 正在启动物理系统…');
+await R.init();
+await Trial.paint();
+// Sum of the four original GLB sizes. Fetch yields decoded bytes even over gzip.
+const models=['dafeiyu_chibi_rigged','hakimi_chibi_rigged','daju_chibi_rigged','banana'];
+const totalBytes=11368748, loader=new GLTFLoader();
+let received=0, parsed=0, streetReady=false, soundReady=false;
+function updateAssets(n=0){
+ received+=n;
+ const fraction=Math.min(1,received/totalBytes);
+ const detail=fraction<1?'正在下载大肥鱼和伙伴们…':parsed<models.length?'正在读取角色模型…':!streetReady?'正在绘制晴空街区…':!soundReady?'正在解码游戏声音…':'角色和街景已就位';
+ Trial.step(15+fraction*42+parsed*2+(streetReady?3:0)+(soundReady?2:0),'2/4 '+detail,
+  fraction<1?(received/1048576).toFixed(1)+' / '+(totalBytes/1048576).toFixed(1)+' MB':'模型 '+parsed+'/'+models.length)
+}
+updateAssets();
+const [audio,city,tower,assets]=await Promise.all([
+ import('./audio.js?boot=1').then(m=>{soundReady=true;updateAssets();return m}),
+ import('./city.js?boot=1'),
+ import('./tower.js?boot=1').then(m=>{streetReady=true;updateAssets();return m}),
+ Promise.all(models.map(async name=>{
+  const data=await Trial.bytes('assets/'+name+'.glb',updateAssets);
+  const model=await loader.parseAsync(data,'assets/');
+  parsed++;updateAssets();return model
+ }))
+]);
+const {play,silence,soundState,soundtrack}=audio;
+const {reflection,updateCars,cars,streetImpact}=city;
+const {parts,batches,targets,level,animateHQ,rackMat}=tower;
+const [fish,cat,orangeGirl,board]=assets;
+Trial.step(70,'3/4 正在布置晴空街区…');
+await Trial.paint();
 function model(asset,parent,height){
  const root=asset.scene;parent.add(root);
  const bounds=new T.Box3().setFromObject(root),k=height/(bounds.max.y-bounds.min.y);
@@ -339,7 +365,7 @@ function updateScore(pulse=false){
 function solid(x,y,z,w,h,d){
  return world.createCollider(R.ColliderDesc.cuboid(w/2,h/2,d/2).setTranslation(x,y,z).setFriction(.91))
 }
-function resetWorld(){
+function* resetWorld(){
  world?.free();world=new R.World({x:0,y:grav,z:0});world.timestep=step;world.numSolverIterations=2;lastSolve=0;
  solid(0,-.52,0,194,1,194);solid(-14,.085,-14,56.4,.205,49.2);
  active.length=0;supports.length=0;carColliders.length=0;
@@ -350,6 +376,7 @@ function resetWorld(){
   const roof=world.createCollider(R.ColliderDesc.cuboid(1.47,.35,.85).setTranslation(-.12,1.24,0).setRestitution(.37),carBody);
   carColliders.push({roof,car,carBody})
  }
+ let built=0;
  for(const p of parts){
   const {home:v,dims:d}=p;
   p.free=false;p.release=Infinity;p.last=null;
@@ -359,7 +386,9 @@ function resetWorld(){
   const trim=['glass','mullion','lamp','screen','beam','paper'].includes(p.kind);
   world.createCollider(R.ColliderDesc.cuboid(d.x*scale,d.y*scale,d.z*scale).setFriction(.76).setRestitution(p.kind==='glass'?.402:.153).setCollisionGroups(trim?0x20001:0x10003),p.rb);
   if(p.post)supports.push(p);
-  place(p,p.home,identity)
+  place(p,p.home,identity);
+  built++;
+  if(built%128===0||built===parts.length)yield built
  }
  world.step()
 }
@@ -666,16 +695,18 @@ function camera(){
  cam.zoom=1+slam*(.092+.043*Math.cos(t*23))+.018*launchKick;
  cam.updateProjectionMatrix();cam.updateMatrixWorld()
 }
-function reset(){
+function* rebuild(){
  silence();events.length=0;rescue.userData.chimed=rescue.userData.signed=false;
  flight=null;bowl.visible=banana.visible=rescue.visible=false;trail.count=0;
  reveal=Infinity;sim=elapsed=acc=shots=broken=roofHits=0;reboundAt=toss=cartShot=impactAt=shotTime=strikeAt=-20;cascade=heavy=false;combo=hold=freeze=0;lastPercent=-1;
  flecks.length=0;waves.forEach(w=>w.visible=false);
  for(const c of cars)c.hitAt=-3;
- yaw=.604;zoom=1;resetSeed();newChips();resetWorld();updateCars(0,0);
+ yaw=.604;zoom=1;resetSeed();newChips();yield* resetWorld();updateCars(0,0);
  aimPoint.copy(focus);pointer.set(0,0);
  $('#help').textContent='点击总部发射 · 拖动转向 · 滚轮缩放';$('#help').hidden=false
 }
+// In-game resets remain atomic, so a frame never sees a half-built world.
+function reset(){for(const _ of rebuild()){}}
 let shadowTime=-1;
 function frame(dt){
  elapsed+=dt;
@@ -711,6 +742,7 @@ $('#bowl').onclick=()=>select(0);$('#banana').onclick=()=>select(1);
 $('#reset').onclick=reset;$('#slow').onclick=()=>$('#slow').setAttribute('aria-pressed',slow=!slow);
 $('#hide').onclick=()=>{gui=!gui;$('main').hidden=!gui||film};
 window.onkeydown=e=>{
+ if(!window.b78)return;
  const command={Digit1:'#bowl',Digit2:'#banana',KeyS:'#slow',KeyR:'#reset',KeyH:'#hide'}[e.code];
  if(!e.repeat&&command)$(command).click()
 };
@@ -736,22 +768,45 @@ if(!film){
  };
  view.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.00062,.68,1.09)}
 }
-reset();
+for(const built of rebuild()){
+ Trial.step(70+17*built/parts.length,'3/4 正在搭建晴空大楼…',built+' / '+parts.length+' 块');
+ await Trial.paint()
+}
+Trial.step(88,'4/4 正在编译街区光影…');
+await Trial.paint();
 bowl.visible=banana.visible=rescue.visible=true;showPlayers(0,1,1);
 for(const w of waves)w.visible=true;
 debris[2].setColorAt(0,new T.Color(white));
 await renderer.compileAsync(scene,cam);
-scene.traverse(node=>{if(node.material?.map)renderer.initTexture(node.material.map)});
+const maps=new Set();
+scene.traverse(node=>{if(node.material?.map)maps.add(node.material.map)});
+let uploaded=0;
+for(const map of maps){
+ renderer.initTexture(map);uploaded++;
+ if(uploaded%6===0||uploaded===maps.size){
+  Trial.step(90+5*uploaded/maps.size,'4/4 正在铺设街景贴图…',uploaded+' / '+maps.size);
+  await Trial.paint()
+ }
+}
 if(!film){
  camera();catPivot.visible=true;cart.station.visible=true;
  for(const m of debris)m.count=1;
  contact(focus,false);impactFrame(.091,[]);streetImpact(.71,focus,false);
- rebound.visible=true;renderer.render(scene,cam);postFX();
+ Trial.step(96,'4/4 正在预热街景和特效…');
+ await Trial.paint();
+ rebound.visible=true;renderer.render(scene,cam);
+ await Trial.paint();
+ postFX();
  rebound.visible=false;for(const m of debris)m.count=0;
 }
 bowl.visible=banana.visible=rescue.visible=false;
 for(const w of waves)w.visible=false;
-frame(0);$('#loading').hidden=true;$('main').hidden=film;
+Trial.step(99,'4/4 正在绘制第一帧…');
+await Trial.paint();
+frame(0);
+Trial.signal.throwIfAborted();
+await Trial.ready();
+$('main').hidden=film;
 window.b78={frame,stats,reset,parts,cam,renderer,scene,cart,display,events};
 if(capture){
  console.assert(parts.length>1000&&parts.every(p=>p.rb.isFixed()),'HQ must start intact');
